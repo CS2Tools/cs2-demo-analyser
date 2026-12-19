@@ -22,6 +22,7 @@ import {
   savedLineupSchema,
   utilityMapSchema,
 } from './lineups.js';
+import { practiceMapSchema, practiceStatusSchema } from './practice.js';
 
 const steamId = z.string().regex(/^\d{17}$/, 'SteamID64 tem 17 digitos');
 
@@ -52,6 +53,9 @@ export const settingsSchema = z.object({
   voicePlayerVolumes: z.record(steamId, z.number().min(0).max(1.5)).default({}),
 
   replayPlayerLabels: z.enum(['number', 'always', 'hover']).default('number'),
+
+  /** Servidor de Utilitarias (ADR 0014): pasta escolhida pelo usuario; null = nao instalado. */
+  practiceServerDir: z.string().max(260).nullable().default(null),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -238,6 +242,12 @@ export const routes = {
   'settings.get': { params: z.object({}), result: settingsSchema },
   'settings.set': { params: settingsSchema.partial(), result: settingsSchema },
   'maps.list': { params: z.object({}), result: z.array(mapInfoSchema) },
+
+  // Servidor de Utilitarias (ADR 0014). So o app de desktop implementa; no host de dev, disponivel=false.
+  'practice.status': { params: z.object({}), result: practiceStatusSchema },
+  'practice.start': { params: z.object({ mapa: practiceMapSchema }), result: practiceStatusSchema },
+  'practice.stop': { params: z.object({}), result: practiceStatusSchema },
+  'practice.openInstaller': { params: z.object({}), result: z.object({ aberto: z.boolean() }) },
 
   'explore.catalog': { params: z.object({}), result: z.array(exploreSubjectSchema) },
 

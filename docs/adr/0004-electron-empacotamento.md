@@ -1,7 +1,8 @@
 # ADR 0004 — Empacotamento Electron: o portão F1.4b
 
 - **Data:** 2026-09-19
-- **Status:** Aceito
+- **Status:** Aceito. O instalador opcional do servidor de treino tem rede
+  restrita à Valve, num processo à parte: ver ADR 0014.
 - **Portão:** o `.exe` empacotado ingere uma demo
 
 ## Resultado

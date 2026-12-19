@@ -49,6 +49,14 @@ await build({
   outfile: join(DIST, 'worker.js'),
 });
 
+// ADR 0014: o servidor de utilitarias e um bundle a parte, com regras proprias no
+// independence.test.ts. O main.js nunca o importa estaticamente; carrega este arquivo em tempo de execucao.
+await build({
+  ...common,
+  entryPoints: [join(ROOT, 'packages', 'practice-server', 'src', 'index.ts')],
+  outfile: join(DIST, 'practice-server.js'),
+});
+
 cpSync(join(ROOT, 'apps', 'web', 'dist'), join(DIST, 'web'), { recursive: true });
 
 cpSync(join(ROOT, 'apps', 'desktop', 'build', 'icon.png'), join(DIST, 'icon.png'));

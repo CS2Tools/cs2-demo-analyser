@@ -17,6 +17,7 @@ import { DuckDb, migrate, setSchemaDir } from '@cs2/db';
 import { IngestQueue, type WorkerLauncher } from '@cs2/ingest';
 import { isRouteKey, type IngestProgress } from '@cs2/contract';
 import { runSmokeTest } from './smoke.js';
+import { PracticeBridge } from './practice.js';
 
 const isDev = !app.isPackaged;
 
@@ -52,6 +53,16 @@ let db: DuckDb | null = null;
 let ingest: IngestQueue | null = null;
 let ctx: ApiContext | null = null;
 let mainWindow: BrowserWindow | null = null;
+let practice: PracticeBridge | null = null;
+
+/** ADR 0014: o instalador do servidor e este mesmo executavel, noutro processo e noutro modo. */
+const IS_PRACTICE_INSTALLER = process.argv.includes('--practice-installer');
+
+function practiceInstallerCommand(): { exe: string; args: string[] } {
+  return isDev
+    ? { exe: process.execPath, args: [app.getAppPath(), '--practice-installer'] }
+    : { exe: process.execPath, args: ['--practice-installer'] };
+}
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -161,6 +172,10 @@ async function bootstrap(): Promise<void> {
 
   const settings = new JsonSettingsStore(join(DATA_DIR, 'settings.json'));
 
+  if (!IS_SMOKE) {
+    practice = new PracticeBridge({ settings, distDir: __dirname, instalador: practiceInstallerCommand() });
+  }
+
   let parserVersion = 'desconhecida';
   try {
     parserVersion = (
@@ -208,6 +223,7 @@ async function bootstrap(): Promise<void> {
 
     voiceExtractorDir: VOICE_DIR,
     reveal: (path) => shell.showItemInFolder(path),
+    ...(practice ? { practice } : {}),
   };
 
   await applyRetention(db, DATA_DIR, settings.get().retentionBulkMatches);
@@ -272,7 +288,10 @@ function smokeTestDemoPath(): string | null {
   return existsSync(joined) ? joined : (rest[0] ?? null);
 }
 
-if (!app.requestSingleInstanceLock()) {
+// O instalador do servidor e outro processo deste executavel: nao disputa a trava de instancia unica.
+if (IS_PRACTICE_INSTALLER) {
+  // a janela do instalador entra na F6.1 (practice-installer.ts)
+} else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
@@ -284,6 +303,12 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 app.whenReady().then(async () => {
+  if (IS_PRACTICE_INSTALLER) {
+    // Processo do instalador: nunca abre o banco nem a janela do analisador.
+    // A janela do instalador (unico processo com rede, so para a Valve) entra no proximo passo da F6.1.
+    app.exit(0);
+    return;
+  }
   registerAppProtocol();
   blockNetwork();
   await bootstrap();
@@ -303,6 +328,7 @@ app.whenReady().then(async () => {
   }
 
   createWindow();
+  void practice?.desligarOrfao().catch(() => {});
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -310,6 +336,18 @@ app.whenReady().then(async () => {
 }).catch((err: unknown) => {
   process.stderr.write(`falha ao iniciar: ${String(err)}\n`);
   app.exit(1);
+});
+
+// Fechar o app desliga o servidor de utilitarias junto (ADR 0014, secao 5).
+let encerrandoServidor = false;
+app.on('before-quit', (event) => {
+  if (!practice || encerrandoServidor) return;
+  encerrandoServidor = true;
+  event.preventDefault();
+  void practice
+    .encerrar()
+    .catch(() => {})
+    .finally(() => app.quit());
 });
 
 app.on('window-all-closed', () => {
