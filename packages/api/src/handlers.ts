@@ -111,6 +111,10 @@ export const handlers: Handlers = {
     return ctx.practice.start(mapa);
   },
   'practice.stop': async (_params, ctx) => (ctx.practice ? ctx.practice.stop() : PRACTICE_DISPONIVEL_NAO),
+  'practice.command': async (cmd, ctx) =>
+    ctx.practice ? ctx.practice.command(cmd) : { ok: false, erro: 'servidor de utilitarias so existe no app de desktop' },
+  'practice.lineups': async (_params, ctx) => (ctx.practice ? ctx.practice.lineups() : []),
+  'practice.settings': async (_params, ctx) => (ctx.practice ? ctx.practice.settings() : {}),
   'practice.openInstaller': async (_params, ctx) => ({ aberto: ctx.practice ? await ctx.practice.openInstaller() : false }),
 
   'explore.catalog': async () => exploreCatalog(),

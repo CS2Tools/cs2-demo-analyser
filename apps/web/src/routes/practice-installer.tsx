@@ -2,7 +2,7 @@
 // aberto pelo app em app://cs2/index.html#instalador. Fala com o processo pelo preload (installer.*).
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, FolderOpen, HardDrive, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, FolderOpen, HardDrive, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -292,6 +292,10 @@ export function PracticeInstaller() {
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <p>{t('practiceInstaller.done.body')}</p>
+            <Alert>
+              <ShieldAlert />
+              <AlertDescription>{t('practiceInstaller.done.firewall')}</AlertDescription>
+            </Alert>
             <div className="flex justify-end">
               <Button onClick={() => void api.fechar()}>{t('practiceInstaller.close')}</Button>
             </div>

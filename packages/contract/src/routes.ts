@@ -22,7 +22,12 @@ import {
   savedLineupSchema,
   utilityMapSchema,
 } from './lineups.js';
-import { practiceMapSchema, practiceStatusSchema } from './practice.js';
+import {
+  practiceCommandSchema,
+  practiceLineupSchema,
+  practiceMapSchema,
+  practiceStatusSchema,
+} from './practice.js';
 
 const steamId = z.string().regex(/^\d{17}$/, 'SteamID64 tem 17 digitos');
 
@@ -248,6 +253,10 @@ export const routes = {
   'practice.start': { params: z.object({ mapa: practiceMapSchema }), result: practiceStatusSchema },
   'practice.stop': { params: z.object({}), result: practiceStatusSchema },
   'practice.openInstaller': { params: z.object({}), result: z.object({ aberto: z.boolean() }) },
+  // Painel (F6.2): acoes com o servidor ligado, pelo canal de arquivos.
+  'practice.command': { params: practiceCommandSchema, result: z.object({ ok: z.boolean(), erro: z.string().nullable() }) },
+  'practice.lineups': { params: z.object({}), result: z.array(practiceLineupSchema) },
+  'practice.settings': { params: z.object({}), result: z.record(z.string(), z.string().nullable()) },
 
   'explore.catalog': { params: z.object({}), result: z.array(exploreSubjectSchema) },
 

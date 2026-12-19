@@ -1,7 +1,7 @@
 // Canal de arquivos entre o app e o plugin do servidor (ADR 0014, secao 4). Sem rede, sem RCON.
 //   app    -> pedido_<id>.json   { "comando": "...", "args": ["..."] }
 //   plugin -> resposta_<id>.json { "ok": true, "dados": ..., "erro": null }
-//   plugin -> estado.json        (atualizado a cada ~2 s)
+//   plugin -> estado.json        (atualizado a cada ~0,5 s)
 // O plugin aceita so uma lista fechada de comandos; o app recusa antes de escrever qualquer outro.
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -16,6 +16,11 @@ export const COMANDOS = [
   'simular',
   'resultado_sim',
   'desligar',
+  // painel (F6.2): listas fechadas no plugin e em painel.ts
+  'acao',
+  'matchzy',
+  'ajuste',
+  'ajustes',
 ] as const;
 export type Comando = (typeof COMANDOS)[number];
 
@@ -38,6 +43,19 @@ export interface EstadoServidor {
   hora: string;
   /** idade do estado.json, em ms */
   idadeMs: number;
+  /** detalhes para o painel (plugin 0.3+; ausentes em plugins antigos) */
+  vivo: boolean;
+  grupos: string[];
+  grupoAtivo: string | null;
+  alternancias: {
+    xray: boolean;
+    bhop: boolean;
+    autoClear: boolean;
+    botsLevamDano: boolean;
+    predicao: boolean;
+    marcadores: boolean;
+  };
+  forcaPredicao: number;
 }
 
 /** Operacoes de arquivo usadas pelo canal (trocaveis nos testes). */
@@ -124,7 +142,8 @@ export class CanalServidor {
     const [bruto, mtime] = [await this.arquivos.ler(caminho), await this.arquivos.modificadoEm(caminho)];
     if (bruto === null || mtime === null) return null;
     try {
-      const r = JSON.parse(bruto) as Partial<EstadoServidor> & { dados?: Partial<EstadoServidor> };
+      type Bruto = Partial<Omit<EstadoServidor, 'alternancias'>> & Record<string, unknown>;
+      const r = JSON.parse(bruto) as Bruto & { dados?: Bruto };
       const e = r.dados ?? r;
       if (typeof e.mapa !== 'string') return null;
       return {
@@ -135,6 +154,18 @@ export class CanalServidor {
         lineups: Number(e.lineups ?? 0),
         hora: String(e.hora ?? ''),
         idadeMs: Math.max(0, this.agora() - mtime),
+        vivo: e.vivo === true,
+        grupos: Array.isArray(e.grupos) ? e.grupos.map(String).slice(0, 200) : [],
+        grupoAtivo: typeof e.grupoAtivo === 'string' ? e.grupoAtivo : null,
+        alternancias: {
+          xray: e.xray === true,
+          bhop: e.bhop === true,
+          autoClear: e.autoClear === true,
+          botsLevamDano: e.botsLevamDano !== false,
+          predicao: e.predicao !== false,
+          marcadores: e.marcadores !== false,
+        },
+        forcaPredicao: typeof e.forcaPredicao === 'number' ? e.forcaPredicao : 1,
       };
     } catch {
       return null;

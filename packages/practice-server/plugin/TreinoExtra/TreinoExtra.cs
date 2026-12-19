@@ -11,7 +11,7 @@ namespace TreinoExtra;
 public partial class TreinoExtra : BasePlugin
 {
     public override string ModuleName => "TreinoExtra";
-    public override string ModuleVersion => "0.2.0";
+    public override string ModuleVersion => "0.3.0";
     public override string ModuleDescription => "Comandos extras de treino (estilo NADR), so no servidor local";
 
     private readonly Dictionary<ulong, (Vector Pos, QAngle Ang)> _posicoes = new();

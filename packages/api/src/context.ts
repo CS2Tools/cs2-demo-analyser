@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { DEFAULT_SETTINGS, settingsSchema, type Settings } from '@cs2/contract';
 import type { Db } from '@cs2/db';
 import type { IngestQueue } from '@cs2/ingest';
-import type { PracticeStatus } from '@cs2/contract';
+import type { PracticeCommand, PracticeLineup, PracticeStatus } from '@cs2/contract';
 
 /**
  * Porta do Servidor de Utilitarias (ADR 0014). Implementada pelo app de desktop, que carrega o bundle
@@ -15,6 +15,10 @@ export interface PracticePort {
   stop(): Promise<PracticeStatus>;
   /** abre o instalador (processo a parte, unico com rede, so para a Valve) */
   openInstaller(): Promise<boolean>;
+  /** painel: acao com o servidor ligado (listas fechadas no app e no plugin) */
+  command(cmd: PracticeCommand): Promise<{ ok: boolean; erro: string | null }>;
+  lineups(): Promise<PracticeLineup[]>;
+  settings(): Promise<Record<string, string | null>>;
 }
 
 export interface SettingsStore {

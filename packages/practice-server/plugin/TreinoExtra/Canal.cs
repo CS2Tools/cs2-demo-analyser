@@ -2,7 +2,7 @@
 // Pasta: game/csgo/cfg/TreinoExtra/canal
 //   pedido_<id>.json   -> escrito pelo app: { "comando": "ping", "args": ["..."] }
 //   resposta_<id>.json <- escrito pelo plugin: { "ok": true, "dados": ..., "erro": null }
-//   estado.json        <- atualizado pelo plugin a cada 2 s
+//   estado.json        <- atualizado pelo plugin a cada 0,5 s (o painel do app acompanha em tempo real)
 // Seguranca: lista FECHADA de comandos; nenhum comando de console livre; so arquivos desta pasta.
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -56,6 +56,7 @@ public partial class TreinoExtra
                 .GroupBy(b => $"{(string.IsNullOrEmpty(b.Globalname) ? "(sem etiqueta)" : b.Globalname)} largura {b.Width}")
                 .ToDictionary(g => g.Key, g => g.Count()),
         };
+        RegistrarComandosPainel(_comandosCanal);
         // Limpa pedidos antigos de uma execucao anterior
         foreach (var f in Directory.GetFiles(PastaCanal(), "pedido_*.json")) TentarApagar(f);
         AddTimer(0.25f, LerPedidos, TimerFlags.REPEAT); // um so leitor, que continua entre trocas de mapa
@@ -66,7 +67,7 @@ public partial class TreinoExtra
         string pasta;
         try { pasta = PastaCanal(); } catch { return; }
 
-        if (DateTime.UtcNow - _ultimoEstado > TimeSpan.FromSeconds(2))
+        if (DateTime.UtcNow - _ultimoEstado > TimeSpan.FromMilliseconds(500))
         {
             _ultimoEstado = DateTime.UtcNow;
             EscreverJson(Path.Combine(pasta, "estado.json"), Estado());
@@ -97,17 +98,30 @@ public partial class TreinoExtra
         }
     }
 
-    private object Estado() => new
+    private object Estado()
     {
-        plugin = ModuleVersion,
-        mapa = Server.MapName,
-        jogadores = Utilities.GetPlayers().Where(p => p.IsValid && !p.IsBot).Select(p => p.PlayerName).ToList(),
-        bots = Utilities.GetPlayers().Count(p => p.IsValid && p.IsBot),
-        lineups = _lineups.Count,
-        grupoAtivo = _grupoAtivo,
-        xray = _xray,
-        hora = DateTime.Now.ToString("s"),
-    };
+        var humano = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false, IsHLTV: false });
+        var forca = humano != null && _forcaPred.TryGetValue(humano.SteamID, out var f) ? f : 1f;
+        return new
+        {
+            plugin = ModuleVersion,
+            mapa = Server.MapName,
+            jogadores = Utilities.GetPlayers().Where(p => p.IsValid && !p.IsBot && !p.IsHLTV).Select(p => p.PlayerName).ToList(),
+            bots = Utilities.GetPlayers().Count(p => p.IsValid && p.IsBot),
+            vivo = humano?.PawnIsAlive ?? false,
+            lineups = _lineups.Count,
+            grupos = _lineups.SelectMany(l => l.Grupos).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(g => g).ToList(),
+            grupoAtivo = _grupoAtivo,
+            xray = _xray,
+            bhop = _bhop,
+            autoClear = _autoClear,
+            botsLevamDano = _botsLevamDano,
+            predicao = _predicao,
+            forcaPredicao = forca,
+            marcadores = _mostrarMarcadores,
+            hora = DateTime.Now.ToString("s"),
+        };
+    }
 
     private object? TrocarMapa(List<string> args)
     {

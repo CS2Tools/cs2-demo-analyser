@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PracticePort, SettingsStore } from '@cs2/api';
-import type { PracticeStatus } from '@cs2/contract';
+import type { PracticeCommand, PracticeLineup, PracticeStatus } from '@cs2/contract';
 import type * as Servidor from '@cs2/practice-server';
 
 type Lib = typeof Servidor;
@@ -97,6 +97,17 @@ export class PracticeBridge implements PracticePort {
       jogadores: estado?.jogadores ?? [],
       plugin: estado?.plugin ?? null,
       mapas: [...mapas],
+      painel: estado
+        ? {
+            vivo: estado.vivo,
+            grupos: estado.grupos,
+            grupoAtivo: estado.grupoAtivo,
+            ...estado.alternancias,
+            forcaPredicao: estado.forcaPredicao,
+            bots: estado.bots,
+            lineups: estado.lineups,
+          }
+        : null,
       conectar: lib.COMANDO_CONECTAR,
       semResposta: status === 'ligado' && !estado && Date.now() - this.ligouEm > SEM_RESPOSTA_MS,
     };
@@ -115,6 +126,68 @@ export class PracticeBridge implements PracticePort {
   async stop(): Promise<PracticeStatus> {
     await this.servidor?.desligar();
     return this.status();
+  }
+
+  /** Canal do servidor ligado; null se desligado. */
+  private canalLigado(): Servidor.CanalServidor | null {
+    const pasta = this.pastaValida();
+    if (!pasta || this.servidor?.status !== 'ligado') return null;
+    const lib = this.carregar();
+    return new lib.CanalServidor(lib.pastaCanal(pasta));
+  }
+
+  async command(cmd: PracticeCommand): Promise<{ ok: boolean; erro: string | null }> {
+    const canal = this.canalLigado();
+    if (!canal) return { ok: false, erro: 'o servidor esta desligado' };
+    const lib = this.carregar();
+    if (cmd.tipo === 'mapa') {
+      const pasta = this.pastaValida()!;
+      if (!existsSync(lib.arquivoDoMapa(pasta, cmd.nome))) return { ok: false, erro: `mapa nao encontrado no servidor: ${cmd.nome}` };
+    }
+    let pedido: { comando: Servidor.Comando; args: string[] };
+    try {
+      pedido = lib.pedidoDoPainel(cmd.tipo, cmd.nome, cmd.args);
+    } catch (e) {
+      return { ok: false, erro: e instanceof Error ? e.message : String(e) };
+    }
+    try {
+      const r = await canal.pedir(pedido.comando, pedido.args);
+      return { ok: r.ok, erro: r.ok ? null : (r.erro ?? 'erro') };
+    } catch (e) {
+      return { ok: false, erro: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
+  async lineups(): Promise<PracticeLineup[]> {
+    const canal = this.canalLigado();
+    if (!canal) return [];
+    try {
+      const r = await canal.pedir<Array<{ Id?: unknown; Nome?: unknown; Tipo?: unknown; Grupos?: unknown; id?: unknown; nome?: unknown; tipo?: unknown; grupos?: unknown }>>('lineups');
+      if (!r.ok || !Array.isArray(r.dados)) return [];
+      return r.dados.slice(0, 500).map((l) => ({
+        id: Number(l.id ?? l.Id ?? 0),
+        nome: String(l.nome ?? l.Nome ?? ''),
+        tipo: String(l.tipo ?? l.Tipo ?? ''),
+        grupos: Array.isArray(l.grupos ?? l.Grupos) ? ((l.grupos ?? l.Grupos) as unknown[]).map(String) : [],
+      }));
+    } catch {
+      return [];
+    }
+  }
+
+  async settings(): Promise<Record<string, string | null>> {
+    const canal = this.canalLigado();
+    if (!canal) return {};
+    try {
+      const r = await canal.pedir<Record<string, unknown>>('ajustes');
+      if (!r.ok || !r.dados) return {};
+      const lib = this.carregar();
+      return Object.fromEntries(
+        Object.keys(lib.AJUSTES).map((k) => [k, r.dados![k] == null ? null : String(r.dados![k])]),
+      );
+    } catch {
+      return {};
+    }
   }
 
   /** Abre o instalador como processo a parte e espera ele fechar. O servidor precisa estar desligado. */

@@ -9,3 +9,4 @@ export * from './instalador.js';
 export * from './instalacao.js';
 export * from './dependencias-node.js';
 export * from './processo.js';
+export * from './painel.js';

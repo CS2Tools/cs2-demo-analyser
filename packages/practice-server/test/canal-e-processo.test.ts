@@ -53,7 +53,7 @@ describe('canal de arquivos (ADR 0014, secao 4)', () => {
 
   it('le o estado com a idade do arquivo', async () => {
     const { arquivos, disco, mtimes } = discoFalso();
-    disco.set('C:\\S\\canal\\estado.json', JSON.stringify({ ok: true, dados: { plugin: '0.2.0', mapa: 'de_mirage', jogadores: ['a'], bots: 0, lineups: 3 } }));
+    disco.set('C:\\S\\canal\\estado.json', JSON.stringify({ ok: true, dados: { plugin: '0.3.0', mapa: 'de_mirage', jogadores: ['a'], bots: 0, lineups: 3 } }));
     mtimes.set('C:\\S\\canal\\estado.json', 1000);
     const canal = new CanalServidor('C:\\S\\canal', arquivos, () => 4000, semEspera);
     await expect(canal.estado()).resolves.toMatchObject({ mapa: 'de_mirage', jogadores: ['a'], lineups: 3, idadeMs: 3000 });
