@@ -30,7 +30,7 @@ describe('rede do instalador (ADR 0014, secao 1)', () => {
 describe('SteamCMD', () => {
   it('login anonimo, so o servidor, na pasta escolhida', () => {
     expect(argumentosSteamcmd('D:\\Treino')).toEqual([
-      '+force_install_dir', 'D:\\Treino', '+login', 'anonymous', '+app_update', '730', 'validate', '+quit',
+      '+force_install_dir', 'D:\\Treino\\servidor', '+login', 'anonymous', '+app_update', '730', 'validate', '+quit',
     ]);
   });
 

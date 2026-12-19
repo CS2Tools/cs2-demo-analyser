@@ -1,7 +1,7 @@
 // Implementacao real das DependenciasInstalacao (disco, download, zip, assinatura, SteamCMD).
 // Fica neste pacote, e portanto so no bundle practice-server.js, que so o processo do instalador carrega.
 import { spawn } from 'node:child_process';
-import { createWriteStream, existsSync, readdirSync, readFileSync } from 'node:fs';
+import { closeSync, createWriteStream, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, statfs, writeFile } from 'node:fs/promises';
 import { get } from 'node:https';
 import { dirname, win32 } from 'node:path';
@@ -111,6 +111,49 @@ function rodarSteamcmd(exe: string, args: string[], aoLinha: (linha: string) => 
   return { fim, cancelar: () => void filho.kill() };
 }
 
+/**
+ * Segue as linhas novas de um arquivo de log (como tail -f), checando a cada intervalo. Comeca do fim
+ * atual: linhas de execucoes anteriores nao contam. Se o arquivo encolher (recriado), volta ao inicio.
+ */
+export function vigiarLog(arquivo: string, aoLinha: (linha: string) => void, intervaloMs = 1000): () => void {
+  const tamanho = () => {
+    try {
+      return statSync(arquivo).size;
+    } catch {
+      return 0;
+    }
+  };
+  let pos = tamanho();
+  let resto = '';
+  const ler = () => {
+    const fim = tamanho();
+    if (fim < pos) {
+      pos = 0;
+      resto = '';
+    }
+    if (fim === pos) return;
+    let fd: number | null = null;
+    try {
+      fd = openSync(arquivo, 'r');
+      const buf = Buffer.alloc(Math.min(fim - pos, 1024 * 1024));
+      const n = readSync(fd, buf, 0, buf.length, pos);
+      pos += n;
+      const linhas = (resto + buf.subarray(0, n).toString('utf8')).split(/\r?\n/);
+      resto = linhas.pop() ?? '';
+      for (const l of linhas) aoLinha(l);
+    } catch {
+      /* o SteamCMD pode estar escrevendo; tenta de novo no proximo ciclo */
+    } finally {
+      if (fd !== null) closeSync(fd);
+    }
+  };
+  const id = setInterval(ler, intervaloMs);
+  return () => {
+    clearInterval(id);
+    ler();
+  };
+}
+
 export function lerManifestoPlugins(pasta: string): { pasta: string; manifesto: ManifestoPlugins } | null {
   try {
     const manifesto = JSON.parse(readFileSync(win32.join(pasta, 'manifesto.json'), 'utf8')) as ManifestoPlugins;
@@ -130,6 +173,7 @@ export function dependenciasDoNode(opcoes: { pastaPlugins: string; versaoApp: st
     extrairZip: extrairZipSeguro,
     assinaturaValida,
     rodarSteamcmd,
+    vigiarLog: (arquivo, aoLinha) => vigiarLog(arquivo, aoLinha),
     lerTexto: async (p) => {
       try {
         return await readFile(p, 'utf8');

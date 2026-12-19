@@ -106,9 +106,9 @@ describe('liga e desliga so o processo que criou (ADR 0014, secoes 2 e 5)', () =
     const { servidor, chamadas } = servidorFalso({ canalResponde: true });
     servidor.iniciar('D:\\Treino', 'de_mirage');
     expect(chamadas).toHaveLength(1);
-    expect(chamadas[0]!.exe).toBe('D:\\Treino\\game\\bin\\win64\\cs2.exe');
+    expect(chamadas[0]!.exe).toBe('D:\\Treino\\servidor\\game\\bin\\win64\\cs2.exe');
     expect(chamadas[0]!.args).toContain('127.0.0.1');
-    expect(chamadas[0]!.opcoes).toMatchObject({ windowsHide: true, stdio: 'ignore', cwd: 'D:\\Treino\\game\\bin\\win64' });
+    expect(chamadas[0]!.opcoes).toMatchObject({ windowsHide: true, stdio: 'ignore', cwd: 'D:\\Treino\\servidor\\game\\bin\\win64' });
     expect(() => servidor.iniciar('D:\\Treino', 'de_mirage')).toThrow(/ja esta ligado/);
   });
 

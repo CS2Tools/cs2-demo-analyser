@@ -3,6 +3,18 @@
 // dentro da pasta que o usuario escolheu. Nunca procura a instalacao do jogo nem da Steam.
 import { win32 } from 'node:path';
 
+/**
+ * Dentro da pasta escolhida: <pasta>\\servidor (o servidor dedicado) e <pasta>\\steamcmd (o SteamCMD).
+ * Lado a lado, nunca um dentro do outro: o SteamCMD ignora +force_install_dir quando o destino contem
+ * a pasta dele ("Please set the game install path to something other than the Steam install folder")
+ * e instala no lugar padrao.
+ */
+export const SUBPASTA_SERVIDOR = 'servidor';
+
+export function pastaServidor(pasta: string): string {
+  return win32.join(pasta, SUBPASTA_SERVIDOR);
+}
+
 /** O unico executavel que este pacote inicia, relativo a pasta do servidor. */
 export const EXECUTAVEL_RELATIVO = 'game/bin/win64/cs2.exe';
 
@@ -15,11 +27,11 @@ export const ESPACO_MINIMO_BYTES = 80 * 1024 ** 3;
 export const PASTA_SUGERIDA = 'C:\\CS2-Servidor-Treino';
 
 export function caminhoExecutavel(pasta: string): string {
-  return win32.join(pasta, ...EXECUTAVEL_RELATIVO.split('/'));
+  return win32.join(pastaServidor(pasta), ...EXECUTAVEL_RELATIVO.split('/'));
 }
 
 export function pastaCsgo(pasta: string): string {
-  return win32.join(pasta, 'game', 'csgo');
+  return win32.join(pastaServidor(pasta), 'game', 'csgo');
 }
 
 export function pastaCanal(pasta: string): string {

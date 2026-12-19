@@ -16,6 +16,7 @@ import {
   argumentosSteamcmd,
   executavelSteamcmd,
   lerProgressoSteamcmd,
+  logDoSteamcmd,
   pastaSteamcmd,
   pluginsAlterados,
   steamcmdConcluiu,
@@ -45,6 +46,8 @@ export interface DependenciasInstalacao {
   /** confere a assinatura digital (Valve) de um executavel */
   assinaturaValida(exe: string): Promise<boolean>;
   rodarSteamcmd(exe: string, args: string[], aoLinha: (linha: string) => void): ProcessoSteamcmd;
+  /** segue as linhas NOVAS de um arquivo de log; devolve a funcao que para de seguir */
+  vigiarLog?(arquivo: string, aoLinha: (linha: string) => void): () => void;
   lerTexto(caminho: string): Promise<string | null>;
   escreverTexto(caminho: string, texto: string): Promise<void>;
   lerBytes(caminho: string): Uint8Array | null;
@@ -116,16 +119,29 @@ export async function instalarServidor(
 
   // 3) servidor da Valve (login anonimo). Na primeira vez o SteamCMD se atualiza e pode sair sem instalar:
   //    tenta mais uma vez antes de desistir.
+  // O progresso vem de duas fontes (saida padrao, em blocos, e o log, a cada ~2 s): so repassa o que avanca.
+  let ultimo: Progresso | null = null;
+  const progresso = (linha: string) => {
+    const p = lerProgressoSteamcmd(linha);
+    if (!p) return;
+    if (ultimo && ultimo.fase === p.fase && p.pct <= ultimo.pct) return;
+    ultimo = p;
+    aoProgresso(p);
+  };
   let concluiu = false;
   for (let tentativa = 0; tentativa < 2 && !concluiu; tentativa++) {
     let saida = '';
+    const pararLog = deps.vigiarLog?.(logDoSteamcmd(pasta), progresso);
     const proc = deps.rodarSteamcmd(exeSteamcmd, argumentosSteamcmd(pasta), (linha) => {
       saida = (saida + linha + '\n').slice(-20_000);
-      const p = lerProgressoSteamcmd(linha);
-      if (p) aoProgresso(p);
+      progresso(linha);
     });
     cancelamento.aoCancelar(() => proc.cancelar());
-    await proc.fim;
+    try {
+      await proc.fim;
+    } finally {
+      pararLog?.();
+    }
     conferir();
     concluiu = steamcmdConcluiu(saida);
   }

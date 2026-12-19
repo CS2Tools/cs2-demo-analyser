@@ -8,6 +8,8 @@ import {
   pastaCanal,
   validarPasta,
   type SituacaoDaPasta,
+  pastaServidor,
+  pastaSteamcmd,
 } from '../src/index.js';
 
 const vazia: SituacaoDaPasta = { existe: false, vazia: true, temMarcador: false, livre: 200 * 1024 ** 3 };
@@ -39,8 +41,11 @@ describe('argumentos do servidor (ADR 0014, secao 3)', () => {
 
 describe('caminhos (ADR 0014, secao 2)', () => {
   it('o executavel fica sempre dentro da pasta escolhida', () => {
-    expect(caminhoExecutavel('D:\\Treino')).toBe(`D:\\Treino\\${EXECUTAVEL_RELATIVO.replaceAll('/', '\\')}`);
-    expect(pastaCanal('D:\\Treino')).toBe('D:\\Treino\\game\\csgo\\cfg\\TreinoExtra\\canal');
+    expect(caminhoExecutavel('D:\\Treino')).toBe(`D:\\Treino\\servidor\\${EXECUTAVEL_RELATIVO.replaceAll('/', '\\')}`);
+    expect(pastaCanal('D:\\Treino')).toBe('D:\\Treino\\servidor\\game\\csgo\\cfg\\TreinoExtra\\canal');
+    // SteamCMD e servidor lado a lado: o SteamCMD ignora um destino que contem a pasta dele
+    expect(pastaServidor('D:\\Treino').startsWith(pastaSteamcmd('D:\\Treino') + '\\')).toBe(false);
+    expect(pastaSteamcmd('D:\\Treino').startsWith(pastaServidor('D:\\Treino') + '\\')).toBe(false);
   });
 });
 

@@ -26,8 +26,8 @@ function montar(opcoes: {
   const existentes = new Set<string>();
   const log: string[] = [];
   const saidas = [...(opcoes.saidas ?? ["Update state (0x61) downloading, progress: 50.00 (1 / 2)\nSuccess! App '730' fully installed."])];
-  arquivos.set(`${PASTA}\\game\\csgo\\gameinfo.gi`, GAMEINFO);
-  arquivos.set(`${PASTA}\\game\\csgo\\addons\\counterstrikesharp\\configs\\core.example.json`, '{"PluginHotReloadEnabled": true}');
+  arquivos.set(`${PASTA}\\servidor\\game\\csgo\\gameinfo.gi`, GAMEINFO);
+  arquivos.set(`${PASTA}\\servidor\\game\\csgo\\addons\\counterstrikesharp\\configs\\core.example.json`, '{"PluginHotReloadEnabled": true}');
 
   const deps: DependenciasInstalacao = {
     medirPasta: async () => ({ existe: false, vazia: true, temMarcador: false, livre: 200 * 1024 ** 3, ...opcoes.situacao }),
@@ -48,7 +48,7 @@ function montar(opcoes: {
       return {
         fim: (async () => {
           for (const l of linha.split('\n')) aoLinha(l);
-          if (/Success!/.test(linha)) existentes.add(`${PASTA}\\game\\bin\\win64\\cs2.exe`);
+          if (/Success!/.test(linha)) existentes.add(`${PASTA}\\servidor\\game\\bin\\win64\\cs2.exe`);
           return 0;
         })(),
         cancelar: () => log.push('cancelar'),
@@ -86,12 +86,12 @@ describe('instalacao do servidor (ADR 0014, secao 1)', () => {
       `mkdir ${PASTA}\\steamcmd`,
       `baixar ${URL_STEAMCMD}`,
       `extrair steamcmd.zip -> ${PASTA}\\steamcmd`,
-      `steamcmd +force_install_dir ${PASTA} +login anonymous +app_update 730 validate +quit`,
-      `extrair plugins.zip -> ${PASTA}\\game\\csgo`,
+      `steamcmd +force_install_dir ${PASTA}\\servidor +login anonymous +app_update 730 validate +quit`,
+      `extrair plugins.zip -> ${PASTA}\\servidor\\game\\csgo`,
     ]);
-    expect(t.arquivos.get(`${PASTA}\\game\\csgo\\gameinfo.gi`)).toContain('Game\tcsgo/addons/metamod');
-    expect(t.arquivos.get(`${PASTA}\\game\\csgo\\addons\\counterstrikesharp\\configs\\core.json`)).toContain('"en"');
-    expect(t.arquivos.get(`${PASTA}\\game\\csgo\\cfg\\server.cfg`)).toContain('sv_lan 1');
+    expect(t.arquivos.get(`${PASTA}\\servidor\\game\\csgo\\gameinfo.gi`)).toContain('Game\tcsgo/addons/metamod');
+    expect(t.arquivos.get(`${PASTA}\\servidor\\game\\csgo\\addons\\counterstrikesharp\\configs\\core.json`)).toContain('"en"');
+    expect(t.arquivos.get(`${PASTA}\\servidor\\game\\csgo\\cfg\\server.cfg`)).toContain('sv_lan 1');
     expect(lerMarcador(t.arquivos.get(`${PASTA}\\${MARCADOR}`) ?? null)).toEqual({ estado: 'pronto', versao: '1.3.0' });
     expect(t.progresso.map((p) => p.fase)).toEqual(['preparando', 'baixando', 'aplicando', 'concluido']);
   });
@@ -139,6 +139,19 @@ describe('instalacao do servidor (ADR 0014, secao 1)', () => {
     const t = montar({ situacao: { existe: true, vazia: false, temMarcador: true, livre: 1 } });
     await instalarServidor(PASTA, t.deps, () => {}, t.naoCancelado);
     expect(lerMarcador(t.arquivos.get(`${PASTA}\\${MARCADOR}`) ?? null)?.estado).toBe('pronto');
+  });
+
+  it('progresso do log (a cada 2 s) e da saida (em blocos) juntos: so avanca, sem repetir', async () => {
+    const t = montar({ saidas: [
+      "Update state (0x61) downloading, progress: 10.00 (10 / 100)\nUpdate state (0x61) downloading, progress: 30.00 (30 / 100)\nSuccess! App '730' fully installed.",
+    ] });
+    t.deps.vigiarLog = (arquivo, aoLinha) => {
+      expect(arquivo).toBe(`${PASTA}\\steamcmd\\logs\\console_log.txt`);
+      for (const pct of [10, 20, 30]) aoLinha(`[2026-12-19 12:32:53]  Update state (0x61) downloading, progress: ${pct}.00 (${pct} / 100)`);
+      return () => {};
+    };
+    await instalarServidor(PASTA, t.deps, (p) => t.progresso.push(p), t.naoCancelado);
+    expect(t.progresso.filter((p) => p.fase === 'baixando').map((p) => p.pct)).toEqual([10, 20, 30]);
   });
 
   it('cancelar interrompe o SteamCMD', async () => {

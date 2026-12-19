@@ -62,3 +62,23 @@ describe.skipIf(!existsSync(join(VENDOR, 'manifesto.json')))('plugins montados d
     expect(existsSync(join(t, 'addons', 'counterstrikesharp', 'plugins', 'TreinoExtra', 'TreinoExtra.dll'))).toBe(true);
   });
 });
+
+describe('vigiar o log do SteamCMD', () => {
+  it('entrega so as linhas novas, inteiras, e para quando pedido', async () => {
+    const { appendFileSync } = await import('node:fs');
+    const { vigiarLog } = await import('../src/index.js');
+    const t = temp();
+    const log = join(t, 'console_log.txt');
+    writeFileSync(log, 'linha antiga de outra execucao\n');
+    const vistas: string[] = [];
+    const parar = vigiarLog(log, (l) => vistas.push(l), 10);
+    appendFileSync(log, 'progress: 1.00 (1 / 100)\nprogress: 2.');
+    await new Promise((r) => setTimeout(r, 40));
+    appendFileSync(log, '00 (2 / 100)\n');
+    await new Promise((r) => setTimeout(r, 40));
+    parar();
+    appendFileSync(log, 'depois de parar\n');
+    await new Promise((r) => setTimeout(r, 40));
+    expect(vistas).toEqual(['progress: 1.00 (1 / 100)', 'progress: 2.00 (2 / 100)']);
+  });
+});

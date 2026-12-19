@@ -2,6 +2,7 @@
 // com rede, e so para a Valve. Aqui ficam as partes puras e testaveis; a janela e o download ficam no app.
 import { createHash } from 'node:crypto';
 import { win32 } from 'node:path';
+import { pastaServidor } from './caminhos.js';
 
 /** Unicos enderecos que o instalador pode acessar. O SteamCMD faz a propria rede, so com a Valve. */
 export const HOSTS_PERMITIDOS = ['steamcdn-a.akamaihd.net'] as const;
@@ -29,8 +30,16 @@ export function executavelSteamcmd(pasta: string): string {
   return win32.join(pastaSteamcmd(pasta), 'steamcmd.exe');
 }
 
+/**
+ * Log do proprio SteamCMD, dentro da pasta do servidor. Ele grava o progresso a cada ~2 s; a saida
+ * padrao, quando vai para outro programa, chega em blocos (a barra pulava de 0% para 14%).
+ */
+export function logDoSteamcmd(pasta: string): string {
+  return win32.join(pastaSteamcmd(pasta), 'logs', 'console_log.txt');
+}
+
 export function argumentosSteamcmd(pasta: string): string[] {
-  return ['+force_install_dir', pasta, '+login', 'anonymous', '+app_update', APP_ID_SERVIDOR, 'validate', '+quit'];
+  return ['+force_install_dir', pastaServidor(pasta), '+login', 'anonymous', '+app_update', APP_ID_SERVIDOR, 'validate', '+quit'];
 }
 
 export type FaseInstalacao = 'preparando' | 'baixando' | 'verificando' | 'aplicando' | 'concluido';
