@@ -86,6 +86,8 @@ export class PracticeBridge implements PracticePort {
       estado = await new lib.CanalServidor(lib.pastaCanal(pasta)).estado();
       if (estado && estado.idadeMs > lib.ESTADO_VIVO_MS) estado = null;
     }
+    const lib = this.carregar();
+    const mapas = pasta ? lib.MAPAS.filter((m) => existsSync(lib.arquivoDoMapa(pasta, m))) : [];
     return {
       disponivel: true,
       pasta: pastaSalva,
@@ -94,6 +96,8 @@ export class PracticeBridge implements PracticePort {
       mapa: estado?.mapa ?? null,
       jogadores: estado?.jogadores ?? [],
       plugin: estado?.plugin ?? null,
+      mapas: [...mapas],
+      conectar: lib.COMANDO_CONECTAR,
       semResposta: status === 'ligado' && !estado && Date.now() - this.ligouEm > SEM_RESPOSTA_MS,
     };
   }
@@ -102,6 +106,8 @@ export class PracticeBridge implements PracticePort {
     if (this.instalando) throw new Error('o instalador do servidor esta aberto');
     const pasta = this.pastaValida();
     if (!pasta) throw new Error('servidor nao instalado (ou pasta recusada)');
+    const lib = this.carregar();
+    if (!existsSync(lib.arquivoDoMapa(pasta, mapa))) throw new Error(`mapa nao encontrado no servidor: ${mapa}`);
     this.servidorLocal().iniciar(pasta, mapa);
     return this.status();
   }

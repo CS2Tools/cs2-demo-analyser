@@ -5,6 +5,7 @@ import {
   Crosshair,
   Flame,
   Library,
+  Server,
   Settings as SettingsIcon,
   Swords,
   User,
@@ -34,10 +35,11 @@ import { UtilityView } from '@/routes/utility';
 import { MatchView } from '@/routes/match';
 import { PlayerView } from '@/routes/player';
 import { TeamView } from '@/routes/team';
+import { PracticeServerView } from '@/routes/practice-server';
 import { IngestBar } from '@/components/ingest-bar';
 import { LocaleToggle } from '@/components/locale-toggle';
 
-type ViewId = 'library' | 'match' | 'player' | 'team' | 'utility' | 'explore' | 'settings';
+type ViewId = 'library' | 'match' | 'player' | 'team' | 'utility' | 'explore' | 'practice' | 'settings';
 
 interface NavEntry {
   id: ViewId;
@@ -57,6 +59,7 @@ const PRIMARY: NavEntry[] = [
 ];
 
 const SECONDARY: NavEntry[] = [
+  { id: 'practice', labelKey: 'nav.practice', icon: Server },
   { id: 'settings', labelKey: 'nav.settings', icon: SettingsIcon },
 ];
 
@@ -166,6 +169,7 @@ export function App() {
             />
           ) : null}
           {view === 'settings' ? <SettingsView /> : null}
+          {view === 'practice' ? <PracticeServerView /> : null}
           {view === 'explore' ? (
             <ExplorerView
               onOpenReplay={(id, roundNum) => {

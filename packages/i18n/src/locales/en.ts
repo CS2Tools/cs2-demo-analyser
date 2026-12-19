@@ -21,6 +21,7 @@ export const en: Catalog = {
     team: 'Team / Opponent',
     utility: 'Utility',
     explore: 'Explorer',
+    practice: 'Utility Server',
     sql: 'SQL console',
     settings: 'Settings',
   },
@@ -1423,6 +1424,57 @@ export const en: Catalog = {
       ocupado: 'An install is already running.',
       inesperado: 'Unexpected error: {{detail}}',
       retry: 'Try again',
+    },
+  },
+  practiceServer: {
+    intro:
+      'A CS2 server of your own, on your computer, to practise grenades. It runs separately from the game and only accepts connections from this computer.',
+    desktopOnly: 'The Utility Server only works in the desktop app.',
+    installerOpen: 'The installer is open in a separate window. This page comes back when it closes.',
+    notInstalled: {
+      title: 'Server not installed',
+      size: 'Optional · about 70 GB downloaded from Valve',
+      body: 'The installer explains why the server is big and why it is safe, and lets you choose the folder before anything is downloaded.',
+      folderInvalid:
+        'The saved folder ({{folder}}) does not hold a complete server installed by this app. Install or update again.',
+      install: 'Install the server…',
+    },
+    status: {
+      desligado: 'off',
+      ligando: 'starting',
+      ligado: 'on',
+      desligando: 'stopping',
+    },
+    server: {
+      title: 'Server',
+      map: 'Map',
+      noMaps: 'No known map was found on the server. Update the server.',
+      currentMap: 'Map',
+      players: 'Players',
+      nobody: 'nobody',
+      plugin: 'Plugin',
+      start: 'Start',
+      stop: 'Stop',
+      update: 'Update server…',
+      updateHint: 'After a CS2 update, update the server too (while it is off).',
+    },
+    noResponse: {
+      title: 'The server is not responding',
+      body: 'It started, but the plugin did not answer. This usually happens after a CS2 update: stop and update the server.',
+    },
+    connect: {
+      title: 'Join the server',
+      copy: 'Copy',
+      copied: 'Copied',
+      hint: 'Open CS2 normally, open the console (~ key) and paste the command.',
+    },
+    confirm: {
+      title: 'Start the server on {{map}}?',
+      body: 'The server runs only on your computer and stops by itself when you close the app.',
+      start: 'Start',
+    },
+    safety: {
+      closesWithApp: 'The server stops when you close the app.',
     },
   },
 };

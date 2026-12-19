@@ -61,6 +61,8 @@ export async function iniciarInstalador(opcoes: OpcoesInstalador): Promise<void>
     webPreferences: { preload: opcoes.preload, sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   janela.once('ready-to-show', () => janela.show());
+  // mantem o titulo do instalador (a pagina web tem o <title> do analisador)
+  janela.on('page-title-updated', (e) => e.preventDefault());
   janela.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   janela.webContents.on('will-navigate', (e) => e.preventDefault());
 

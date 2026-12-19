@@ -19,6 +19,7 @@ export const ptBR = {
     team: 'Time / Adversario',
     utility: 'Utilitarios',
     explore: 'Explorador',
+    practice: 'Servidor de Utilitárias',
     sql: 'Console SQL',
     settings: 'Configuracoes',
   },
@@ -1447,6 +1448,57 @@ export const ptBR = {
       ocupado: 'Já existe uma instalação em andamento.',
       inesperado: 'Erro inesperado: {{detail}}',
       retry: 'Tentar de novo',
+    },
+  },
+  practiceServer: {
+    intro:
+      'Um servidor de CS2 só seu, no seu computador, para treinar granadas. Ele roda à parte do jogo e só aceita conexão do próprio computador.',
+    desktopOnly: 'O Servidor de Utilitárias só funciona no app de desktop.',
+    installerOpen: 'O instalador está aberto numa janela à parte. Esta página volta quando ele fechar.',
+    notInstalled: {
+      title: 'Servidor não instalado',
+      size: 'Opcional · cerca de 70 GB baixados da Valve',
+      body: 'O instalador explica por que o servidor é grande e por que é seguro, e deixa você escolher a pasta antes de baixar qualquer coisa.',
+      folderInvalid:
+        'A pasta salva ({{folder}}) não tem um servidor completo instalado por este app. Instale ou atualize de novo.',
+      install: 'Instalar o servidor…',
+    },
+    status: {
+      desligado: 'desligado',
+      ligando: 'ligando',
+      ligado: 'ligado',
+      desligando: 'desligando',
+    },
+    server: {
+      title: 'Servidor',
+      map: 'Mapa',
+      noMaps: 'Nenhum mapa conhecido encontrado no servidor. Atualize o servidor.',
+      currentMap: 'Mapa',
+      players: 'Jogadores',
+      nobody: 'ninguém',
+      plugin: 'Plugin',
+      start: 'Ligar',
+      stop: 'Desligar',
+      update: 'Atualizar servidor…',
+      updateHint: 'Depois de uma atualização do CS2, atualize o servidor também (com ele desligado).',
+    },
+    noResponse: {
+      title: 'O servidor não está respondendo',
+      body: 'Ele ligou, mas o plugin não respondeu. Isso costuma acontecer depois de uma atualização do CS2: desligue e atualize o servidor.',
+    },
+    connect: {
+      title: 'Entrar no servidor',
+      copy: 'Copiar',
+      copied: 'Copiado',
+      hint: 'Abra o CS2 normalmente, abra o console (tecla ~) e cole o comando.',
+    },
+    confirm: {
+      title: 'Ligar o servidor em {{map}}?',
+      body: 'O servidor roda só no seu computador e desliga sozinho quando você fecha o app.',
+      start: 'Ligar',
+    },
+    safety: {
+      closesWithApp: 'O servidor desliga junto quando você fecha o app.',
     },
   },
 } as const;

@@ -16,6 +16,10 @@ export const practiceStatusSchema = z.object({
   mapa: z.string().nullable(),
   jogadores: z.array(z.string()),
   plugin: z.string().nullable(),
+  /** mapas do servidor instalado (os da lista conhecida que existem na pasta) */
+  mapas: z.array(z.string()),
+  /** comando para colar no console do jogo */
+  conectar: z.string(),
   /** ligou, mas o plugin nunca respondeu: provavel versao nova do CS2 (atualize o servidor) */
   semResposta: z.boolean(),
 });
@@ -31,5 +35,7 @@ export const PRACTICE_DISPONIVEL_NAO: PracticeStatus = {
   mapa: null,
   jogadores: [],
   plugin: null,
+  mapas: [],
+  conectar: 'connect 127.0.0.1',
   semResposta: false,
 };

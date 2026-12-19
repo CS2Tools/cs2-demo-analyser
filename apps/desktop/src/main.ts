@@ -39,6 +39,11 @@ const VOICE_DIR = isDev
   ? resolve(__dirname, '..', '..', '..', 'vendor', 'csgo-voice-extractor', 'win32-x64')
   : join(process.resourcesPath, 'voice-extractor');
 
+// So em desenvolvimento: outra pasta de dados, para testar sem tocar na biblioteca do app instalado.
+if (isDev && process.env.CS2_DEV_USER_DATA) {
+  app.setPath('userData', resolve(process.env.CS2_DEV_USER_DATA));
+}
+
 const IS_SMOKE = process.argv.includes('--smoke-test');
 if (IS_SMOKE) {
   app.setPath('userData', mkdtempSync(join(tmpdir(), 'cs2-smoke-')));
