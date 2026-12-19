@@ -1367,6 +1367,88 @@ export const ptBR = {
     unsupportedMap: 'Mapa sem radar vendorizado.',
     transport: 'Nao foi possivel falar com o processo local.',
   },
+  practiceInstaller: {
+    title: 'Servidor de Utilitárias',
+    subtitle: 'Instalador do servidor local de treino de granadas',
+    back: 'Voltar',
+    next: 'Continuar',
+    close: 'Fechar',
+    why: {
+      heading: 'Por que é tão grande?',
+      size: 'Cerca de 70 GB de download e de espaço em disco (pedimos {{min}} livres).',
+      body1:
+        'É o servidor dedicado oficial da Valve, o mesmo programa dos servidores de verdade. Ele precisa dos mapas, dos modelos e da física completa do jogo para que as granadas caiam exatamente como no CS2.',
+      body2:
+        'Ele não usa os arquivos do seu CS2: o app nunca abre, lê nem altera a pasta do jogo. Por isso é uma cópia à parte, baixada direto da Valve com login anônimo (sem a sua conta Steam).',
+      body3:
+        'É opcional: o analisador de demos funciona igual sem ele, e você pode remover o servidor depois pelo painel.',
+    },
+    safety: {
+      heading: 'Por que é seguro',
+      local:
+        'Só no seu computador: o servidor escuta apenas em 127.0.0.1, em modo LAN. Ninguém da internet entra e ele não aparece na lista de servidores.',
+      game: 'Seu CS2 não é modificado: nenhum mod no jogo, nada de -insecure, nenhum acesso ao processo ou à pasta do jogo. Você entra pelo console com "connect 127.0.0.1".',
+      network:
+        'Só este instalador usa a internet, e só para a Valve (SteamCMD oficial, conferido pela assinatura digital da Valve). O analisador continua sem rede.',
+      plugins:
+        'Os plugins (Metamod, CounterStrikeSharp, MatchZy e o nosso) rodam só no servidor, nunca no seu jogo, e são conferidos por hash antes de instalar.',
+      anticheatHeading: 'Antes de treinar',
+      anticheat:
+        'Feche o cliente do FACEIT (e outros anti-cheats de terceiros) antes de entrar no servidor de treino. O app não detecta nem desliga anti-cheats, só avisa, e não tem como garantir o comportamento de anti-cheats de nível kernel.',
+      agree: 'Entendi, continuar',
+    },
+    folder: {
+      heading: 'Onde instalar',
+      hint: 'Escolha uma pasta vazia num disco com espaço. Pastas da Steam, do jogo, do Windows e de Arquivos de Programas são recusadas.',
+      choose: 'Escolher pasta…',
+      none: 'Nenhuma pasta escolhida',
+      free: '{{free}} livres neste disco',
+      update: 'Já existe um servidor instalado aqui: ele será atualizado.',
+      reason: {
+        'nao-absoluto': 'Escolha uma pasta num disco do computador (ex.: D:\\Servidor).',
+        'raiz-do-disco': 'Não instale direto na raiz do disco: escolha ou crie uma pasta.',
+        'pasta-proibida': 'Esta pasta é proibida ("{{detail}}"): nada de pastas da Steam, do jogo ou do sistema.',
+        'pasta-nao-vazia': 'A pasta precisa estar vazia (ou ter um servidor instalado por este app).',
+        'sem-espaco': 'Espaço insuficiente: são necessários {{min}} livres.',
+      },
+    },
+    download: {
+      heading: 'Baixar o servidor',
+      terms:
+        'O download usa o SteamCMD da Valve com login anônimo. O servidor dedicado é distribuído pela Valve, nos termos dela.',
+      start: 'Baixar ~70 GB da Valve',
+      startUpdate: 'Atualizar o servidor',
+      cancel: 'Cancelar',
+      resumeHint: 'Pode cancelar ou fechar: o próximo download continua de onde parou.',
+      bytes: '{{done}} de {{total}}',
+      phase: {
+        preparando: 'Preparando…',
+        baixando: 'Baixando da Valve…',
+        verificando: 'Conferindo os arquivos…',
+        aplicando: 'Aplicando plugins e configuração…',
+        concluido: 'Concluído',
+      },
+    },
+    done: {
+      heading: 'Pronto!',
+      body: 'O servidor está instalado. Feche esta janela e ligue o servidor na página Servidor de Utilitárias.',
+    },
+    noPlugins: 'Esta versão do app não traz os plugins do servidor, então a instalação não pode começar.',
+    error: {
+      heading: 'A instalação não terminou',
+      'pasta-recusada': 'A pasta foi recusada.',
+      'download-recusado': 'Um endereço fora da lista permitida foi bloqueado.',
+      'assinatura-invalida': 'O SteamCMD baixado não tem a assinatura digital da Valve, então não foi executado.',
+      'steamcmd-falhou': 'O SteamCMD não conseguiu baixar o servidor. Confira a internet e o espaço livre e tente de novo.',
+      'plugins-ausentes': 'Esta versão do app não traz os plugins do servidor.',
+      'plugins-alterados': 'Os plugins embutidos não conferem com o hash esperado ({{detail}}). Reinstale o app.',
+      'formato-do-servidor': 'O servidor baixado tem um formato inesperado ({{detail}}). Tente atualizar o app.',
+      cancelado: 'Instalação cancelada. O próximo download continua de onde parou.',
+      ocupado: 'Já existe uma instalação em andamento.',
+      inesperado: 'Erro inesperado: {{detail}}',
+      retry: 'Tentar de novo',
+    },
+  },
 } as const;
 
 type WidenStrings<T> = {

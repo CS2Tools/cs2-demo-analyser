@@ -69,7 +69,21 @@ export function pracOverrideCfg(): string {
   ].join('\n');
 }
 
-/** Conteudo do marcador da pasta: identifica um servidor instalado por este app. */
-export function conteudoDoMarcador(versaoDoApp: string, agora: Date): string {
-  return `${JSON.stringify({ app: 'cs2-demo-analyser', versao: versaoDoApp, instalado: agora.toISOString() }, null, 2)}\n`;
+export type EstadoMarcador = 'instalando' | 'pronto';
+
+/** Conteudo do marcador da pasta: identifica um servidor instalado por este app e se terminou. */
+export function conteudoDoMarcador(versaoDoApp: string, agora: Date, estado: EstadoMarcador): string {
+  return `${JSON.stringify({ app: 'cs2-demo-analyser', versao: versaoDoApp, estado, data: agora.toISOString() }, null, 2)}\n`;
+}
+
+/** Le o marcador; null se nao for um marcador deste app. */
+export function lerMarcador(texto: string | null): { estado: EstadoMarcador; versao: string } | null {
+  if (!texto) return null;
+  try {
+    const j = JSON.parse(texto) as { app?: unknown; estado?: unknown; versao?: unknown };
+    if (j.app !== 'cs2-demo-analyser' || (j.estado !== 'instalando' && j.estado !== 'pronto')) return null;
+    return { estado: j.estado, versao: String(j.versao ?? '') };
+  } catch {
+    return null;
+  }
 }

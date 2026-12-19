@@ -6,4 +6,6 @@ export * from './caminhos.js';
 export * from './canal.js';
 export * from './configuracao.js';
 export * from './instalador.js';
+export * from './instalacao.js';
+export * from './dependencias-node.js';
 export * from './processo.js';

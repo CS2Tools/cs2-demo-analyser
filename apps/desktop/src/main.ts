@@ -18,6 +18,7 @@ import { IngestQueue, type WorkerLauncher } from '@cs2/ingest';
 import { isRouteKey, type IngestProgress } from '@cs2/contract';
 import { runSmokeTest } from './smoke.js';
 import { PracticeBridge } from './practice.js';
+import { iniciarInstalador } from './practice-installer.js';
 
 const isDev = !app.isPackaged;
 
@@ -43,7 +44,19 @@ if (IS_SMOKE) {
   app.setPath('userData', mkdtempSync(join(tmpdir(), 'cs2-smoke-')));
 }
 
-const DATA_DIR = join(app.getPath('userData'), 'data');
+/** ADR 0014: o instalador do servidor e este mesmo executavel, noutro processo e noutro modo. */
+const IS_PRACTICE_INSTALLER = process.argv.includes('--practice-installer');
+// perfil proprio do Chromium: nao disputa cache/armazenamento com a janela do analisador
+const USER_DATA_APP = app.getPath('userData');
+if (IS_PRACTICE_INSTALLER) {
+  app.setPath('userData', join(USER_DATA_APP, 'instalador-servidor'));
+}
+
+const PRACTICE_PLUGINS_DIR = isDev
+  ? resolve(__dirname, '..', '..', '..', 'vendor', 'practice-plugins')
+  : join(process.resourcesPath, 'practice-plugins');
+
+const DATA_DIR = join(USER_DATA_APP, 'data');
 
 const EXPORTS_DIR = IS_SMOKE
   ? join(app.getPath('userData'), 'exportacoes')
@@ -55,8 +68,6 @@ let ctx: ApiContext | null = null;
 let mainWindow: BrowserWindow | null = null;
 let practice: PracticeBridge | null = null;
 
-/** ADR 0014: o instalador do servidor e este mesmo executavel, noutro processo e noutro modo. */
-const IS_PRACTICE_INSTALLER = process.argv.includes('--practice-installer');
 
 function practiceInstallerCommand(): { exe: string; args: string[] } {
   return isDev
@@ -173,7 +184,12 @@ async function bootstrap(): Promise<void> {
   const settings = new JsonSettingsStore(join(DATA_DIR, 'settings.json'));
 
   if (!IS_SMOKE) {
-    practice = new PracticeBridge({ settings, distDir: __dirname, instalador: practiceInstallerCommand() });
+    practice = new PracticeBridge({
+      settings,
+      distDir: __dirname,
+      instalador: practiceInstallerCommand(),
+      idioma: () => settings.get().locale,
+    });
   }
 
   let parserVersion = 'desconhecida';
@@ -290,7 +306,7 @@ function smokeTestDemoPath(): string | null {
 
 // O instalador do servidor e outro processo deste executavel: nao disputa a trava de instancia unica.
 if (IS_PRACTICE_INSTALLER) {
-  // a janela do instalador entra na F6.1 (practice-installer.ts)
+  // sem trava de instancia unica: o app que abriu o instalador continua aberto
 } else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -304,9 +320,16 @@ if (IS_PRACTICE_INSTALLER) {
 
 app.whenReady().then(async () => {
   if (IS_PRACTICE_INSTALLER) {
-    // Processo do instalador: nunca abre o banco nem a janela do analisador.
-    // A janela do instalador (unico processo com rede, so para a Valve) entra no proximo passo da F6.1.
-    app.exit(0);
+    // Processo do instalador: nunca abre o banco nem a janela do analisador. A pagina so ve app://;
+    // a rede (so para a Valve) fica no processo principal deste modo, pela lista do practice-server.js.
+    registerAppProtocol();
+    blockNetwork();
+    await iniciarInstalador({
+      distDir: __dirname,
+      pastaPlugins: PRACTICE_PLUGINS_DIR,
+      preload: join(__dirname, 'preload.js'),
+      icone: join(__dirname, 'icon.png'),
+    });
     return;
   }
   registerAppProtocol();
@@ -351,5 +374,6 @@ app.on('before-quit', (event) => {
 });
 
 app.on('window-all-closed', () => {
+  if (IS_PRACTICE_INSTALLER) return; // o instalador sai sozinho ao fechar a janela
   void db?.close().finally(() => app.quit());
 });

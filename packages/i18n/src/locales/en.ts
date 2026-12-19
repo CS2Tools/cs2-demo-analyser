@@ -1343,4 +1343,86 @@ export const en: Catalog = {
     unsupportedMap: 'Map has no vendored radar.',
     transport: 'Could not reach the local process.',
   },
+  practiceInstaller: {
+    title: 'Utility Server',
+    subtitle: 'Installer for the local grenade practice server',
+    back: 'Back',
+    next: 'Continue',
+    close: 'Close',
+    why: {
+      heading: 'Why is it so big?',
+      size: 'About 70 GB of download and disk space (we ask for {{min}} free).',
+      body1:
+        "It is Valve's official dedicated server, the same program real servers run. It needs the game's maps, models and full physics so grenades land exactly like in CS2.",
+      body2:
+        'It does not use your CS2 files: the app never opens, reads or changes the game folder. That is why it is a separate copy, downloaded straight from Valve with an anonymous login (no Steam account).',
+      body3:
+        'It is optional: the demo analyser works the same without it, and you can remove the server later from the panel.',
+    },
+    safety: {
+      heading: 'Why it is safe',
+      local:
+        'Only on your computer: the server listens on 127.0.0.1 only, in LAN mode. Nobody from the internet can join and it is not listed anywhere.',
+      game: 'Your CS2 is not modified: no game mods, no -insecure, no access to the game process or folder. You join from the console with "connect 127.0.0.1".',
+      network:
+        "Only this installer uses the internet, and only to reach Valve (official SteamCMD, checked against Valve's digital signature). The analyser stays offline.",
+      plugins:
+        'The plugins (Metamod, CounterStrikeSharp, MatchZy and ours) run only on the server, never in your game, and are hash-checked before installing.',
+      anticheatHeading: 'Before practising',
+      anticheat:
+        'Close the FACEIT client (and other third-party anti-cheats) before joining the practice server. The app does not detect or disable anti-cheats, it only warns you, and it cannot guarantee how kernel-level anti-cheats behave.',
+      agree: 'Got it, continue',
+    },
+    folder: {
+      heading: 'Where to install',
+      hint: 'Pick an empty folder on a drive with space. Steam, game, Windows and Program Files folders are refused.',
+      choose: 'Choose folder…',
+      none: 'No folder chosen',
+      free: '{{free}} free on this drive',
+      update: 'A server is already installed here: it will be updated.',
+      reason: {
+        'nao-absoluto': 'Pick a folder on one of the computer drives (e.g. D:\\Server).',
+        'raiz-do-disco': 'Do not install at the root of the drive: choose or create a folder.',
+        'pasta-proibida': 'This folder is not allowed ("{{detail}}"): no Steam, game or system folders.',
+        'pasta-nao-vazia': 'The folder must be empty (or hold a server installed by this app).',
+        'sem-espaco': 'Not enough space: {{min}} free is required.',
+      },
+    },
+    download: {
+      heading: 'Download the server',
+      terms:
+        "The download uses Valve's SteamCMD with an anonymous login. The dedicated server is distributed by Valve, under Valve's terms.",
+      start: 'Download ~70 GB from Valve',
+      startUpdate: 'Update the server',
+      cancel: 'Cancel',
+      resumeHint: 'You can cancel or close: the next download resumes where it stopped.',
+      bytes: '{{done}} of {{total}}',
+      phase: {
+        preparando: 'Preparing…',
+        baixando: 'Downloading from Valve…',
+        verificando: 'Checking files…',
+        aplicando: 'Applying plugins and settings…',
+        concluido: 'Done',
+      },
+    },
+    done: {
+      heading: 'All set!',
+      body: 'The server is installed. Close this window and start the server from the Utility Server page.',
+    },
+    noPlugins: 'This app version does not ship the server plugins, so the install cannot start.',
+    error: {
+      heading: 'The install did not finish',
+      'pasta-recusada': 'The folder was refused.',
+      'download-recusado': 'An address outside the allowed list was blocked.',
+      'assinatura-invalida': "The downloaded SteamCMD does not carry Valve's digital signature, so it was not run.",
+      'steamcmd-falhou': 'SteamCMD could not download the server. Check your internet and free space and try again.',
+      'plugins-ausentes': 'This app version does not ship the server plugins.',
+      'plugins-alterados': 'The bundled plugins do not match the expected hash ({{detail}}). Reinstall the app.',
+      'formato-do-servidor': 'The downloaded server has an unexpected layout ({{detail}}). Try updating the app.',
+      cancelado: 'Install cancelled. The next download resumes where it stopped.',
+      ocupado: 'An install is already running.',
+      inesperado: 'Unexpected error: {{detail}}',
+      retry: 'Try again',
+    },
+  },
 };
