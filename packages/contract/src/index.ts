@@ -8,3 +8,4 @@ export * from './lineups.js';
 export * from './explore.js';
 export * from './player.js';
 export * from './team.js';
+export * from './practice.js';

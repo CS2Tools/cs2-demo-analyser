@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Db } from './Db.js';
+import { CHECKSUMS_EQUIVALENTES } from './migration-checksums.js';
 
 function defaultSchemaDir(): string | null {
   try {
@@ -43,7 +44,61 @@ function migrations(): Migration[] {
   return [load(1, 'init'), load(2, 'team_score'), load(3, 'aim_duels_guns_only'), load(4, 'voice_rounds'), load(5, 'stored_demo'), load(6, 'hud_data'), load(7, 'utility_deep'), load(8, 'flash_distance'), load(9, 'event_ids'), load(10, 'utility_throws'), load(11, 'saved_queries'), load(12, 'demo_build'), load(13, 'metrics_version'), load(14, 'hitgroup'), load(15, 'round_stats_version'), load(16, 'round_states'), load(17, 'team_color'), load(18, 'played_at_source'), load(19, 'drop_players_of_interest'), load(20, 'roster_complete'), load(21, 'drop_absent_round_rows')];
 }
 
-const checksum = (sql: string) => createHash('sha256').update(sql).digest('hex').slice(0, 16);
+const sha16 = (texto: string) => createHash('sha256').update(texto).digest('hex').slice(0, 16);
+
+/**
+ * SQL sem comentarios (-- e /* *\/) e com espacos colapsados fora de strings. Comentario e formatacao
+ * nao mudam o que a migracao faz, entao nao podem mudar a impressao digital dela.
+ */
+export function normalizeSql(sql: string): string {
+  let out = '';
+  let pendingSpace = false;
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i]!;
+    const next = sql[i + 1];
+    if (ch === "'") {
+      // string: copia ate a aspa que fecha ('' e aspa escapada)
+      if (pendingSpace && out) out += ' ';
+      pendingSpace = false;
+      let j = i + 1;
+      while (j < sql.length) {
+        if (sql[j] === "'" && sql[j + 1] === "'") j += 2;
+        else if (sql[j] === "'") break;
+        else j++;
+      }
+      out += sql.slice(i, j + 1);
+      i = j;
+      continue;
+    }
+    if (ch === '-' && next === '-') {
+      while (i < sql.length && sql[i] !== '\n') i++;
+      pendingSpace = true;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      const fim = sql.indexOf('*/', i + 2);
+      i = fim === -1 ? sql.length : fim + 1;
+      pendingSpace = true;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      pendingSpace = true;
+      continue;
+    }
+    if (pendingSpace && out) out += ' ';
+    pendingSpace = false;
+    out += ch;
+  }
+  return out;
+}
+
+/** Impressao atual: do SQL normalizado, com prefixo para nao confundir com as antigas (texto inteiro). */
+export const checksum = (sql: string) => `n1:${sha16(normalizeSql(sql))}`;
+
+/** Impressoes antigas aceitas para esta migracao: texto inteiro do arquivo atual e as de versoes distribuidas. */
+function equivalentes(m: Migration): string[] {
+  return [sha16(m.sql), ...(CHECKSUMS_EQUIVALENTES[m.version] ?? [])];
+}
 
 export async function migrate(db: Db): Promise<{ applied: number[]; current: number }> {
 
@@ -61,8 +116,12 @@ export async function migrate(db: Db): Promise<{ applied: number[]; current: num
     const existing = doneMap.get(m.version);
 
     if (existing !== undefined) {
+      if (existing !== sum && equivalentes(m).includes(existing)) {
+        // mesma migracao com impressao antiga: so atualiza o registro, nada do banco muda
+        await db.exec('UPDATE schema_migrations SET checksum = ? WHERE version = ?', [sum, m.version]);
+        continue;
+      }
       if (existing !== sum) {
-
         throw new Error(
           `A migracao ${m.version} (${m.name}) mudou depois de aplicada ` +
             `(${existing} -> ${sum}). Crie uma migracao nova em vez de editar a antiga.`,

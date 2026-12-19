@@ -25,4 +25,14 @@ contextBridge.exposeInMainWorld('__cs2Bridge', {
 
   saveFile: (suggestedName: string, data: ArrayBuffer): Promise<boolean> =>
     ipcRenderer.invoke('save-file', suggestedName, data),
+
+  // Instalador do Servidor de Utilitarias (ADR 0014). So responde no processo --practice-installer.
+  installer: {
+    info: (): Promise<unknown> => ipcRenderer.invoke('instalador:info'),
+    escolher: (): Promise<string | null> => ipcRenderer.invoke('instalador:escolher'),
+    verificar: (pasta: string): Promise<unknown> => ipcRenderer.invoke('instalador:verificar', pasta),
+    instalar: (pasta: string): Promise<unknown> => ipcRenderer.invoke('instalador:instalar', pasta),
+    cancelar: (): Promise<void> => ipcRenderer.invoke('instalador:cancelar'),
+    fechar: (): Promise<void> => ipcRenderer.invoke('instalador:fechar'),
+  },
 });

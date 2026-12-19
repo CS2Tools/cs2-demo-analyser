@@ -17,6 +17,8 @@ import { DuckDb, migrate, setSchemaDir } from '@cs2/db';
 import { IngestQueue, type WorkerLauncher } from '@cs2/ingest';
 import { isRouteKey, type IngestProgress } from '@cs2/contract';
 import { runSmokeTest } from './smoke.js';
+import { PracticeBridge } from './practice.js';
+import { iniciarInstalador } from './practice-installer.js';
 
 const isDev = !app.isPackaged;
 
@@ -37,12 +39,29 @@ const VOICE_DIR = isDev
   ? resolve(__dirname, '..', '..', '..', 'vendor', 'csgo-voice-extractor', 'win32-x64')
   : join(process.resourcesPath, 'voice-extractor');
 
+// So em desenvolvimento: outra pasta de dados, para testar sem tocar na biblioteca do app instalado.
+if (isDev && process.env.CS2_DEV_USER_DATA) {
+  app.setPath('userData', resolve(process.env.CS2_DEV_USER_DATA));
+}
+
 const IS_SMOKE = process.argv.includes('--smoke-test');
 if (IS_SMOKE) {
   app.setPath('userData', mkdtempSync(join(tmpdir(), 'cs2-smoke-')));
 }
 
-const DATA_DIR = join(app.getPath('userData'), 'data');
+/** ADR 0014: o instalador do servidor e este mesmo executavel, noutro processo e noutro modo. */
+const IS_PRACTICE_INSTALLER = process.argv.includes('--practice-installer');
+// perfil proprio do Chromium: nao disputa cache/armazenamento com a janela do analisador
+const USER_DATA_APP = app.getPath('userData');
+if (IS_PRACTICE_INSTALLER) {
+  app.setPath('userData', join(USER_DATA_APP, 'instalador-servidor'));
+}
+
+const PRACTICE_PLUGINS_DIR = isDev
+  ? resolve(__dirname, '..', '..', '..', 'vendor', 'practice-plugins')
+  : join(process.resourcesPath, 'practice-plugins');
+
+const DATA_DIR = join(USER_DATA_APP, 'data');
 
 const EXPORTS_DIR = IS_SMOKE
   ? join(app.getPath('userData'), 'exportacoes')
@@ -52,6 +71,14 @@ let db: DuckDb | null = null;
 let ingest: IngestQueue | null = null;
 let ctx: ApiContext | null = null;
 let mainWindow: BrowserWindow | null = null;
+let practice: PracticeBridge | null = null;
+
+
+function practiceInstallerCommand(): { exe: string; args: string[] } {
+  return isDev
+    ? { exe: process.execPath, args: [app.getAppPath(), '--practice-installer'] }
+    : { exe: process.execPath, args: ['--practice-installer'] };
+}
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -161,6 +188,15 @@ async function bootstrap(): Promise<void> {
 
   const settings = new JsonSettingsStore(join(DATA_DIR, 'settings.json'));
 
+  if (!IS_SMOKE) {
+    practice = new PracticeBridge({
+      settings,
+      distDir: __dirname,
+      instalador: practiceInstallerCommand(),
+      idioma: () => settings.get().locale,
+    });
+  }
+
   let parserVersion = 'desconhecida';
   try {
     parserVersion = (
@@ -208,6 +244,7 @@ async function bootstrap(): Promise<void> {
 
     voiceExtractorDir: VOICE_DIR,
     reveal: (path) => shell.showItemInFolder(path),
+    ...(practice ? { practice } : {}),
   };
 
   await applyRetention(db, DATA_DIR, settings.get().retentionBulkMatches);
@@ -272,7 +309,10 @@ function smokeTestDemoPath(): string | null {
   return existsSync(joined) ? joined : (rest[0] ?? null);
 }
 
-if (!app.requestSingleInstanceLock()) {
+// O instalador do servidor e outro processo deste executavel: nao disputa a trava de instancia unica.
+if (IS_PRACTICE_INSTALLER) {
+  // sem trava de instancia unica: o app que abriu o instalador continua aberto
+} else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
@@ -284,6 +324,19 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 app.whenReady().then(async () => {
+  if (IS_PRACTICE_INSTALLER) {
+    // Processo do instalador: nunca abre o banco nem a janela do analisador. A pagina so ve app://;
+    // a rede (so para a Valve) fica no processo principal deste modo, pela lista do practice-server.js.
+    registerAppProtocol();
+    blockNetwork();
+    await iniciarInstalador({
+      distDir: __dirname,
+      pastaPlugins: PRACTICE_PLUGINS_DIR,
+      preload: join(__dirname, 'preload.js'),
+      icone: join(__dirname, 'icon.png'),
+    });
+    return;
+  }
   registerAppProtocol();
   blockNetwork();
   await bootstrap();
@@ -303,6 +356,7 @@ app.whenReady().then(async () => {
   }
 
   createWindow();
+  void practice?.desligarOrfao().catch(() => {});
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -312,6 +366,19 @@ app.whenReady().then(async () => {
   app.exit(1);
 });
 
+// Fechar o app desliga o servidor de utilitarias junto (ADR 0014, secao 5).
+let encerrandoServidor = false;
+app.on('before-quit', (event) => {
+  if (!practice || encerrandoServidor) return;
+  encerrandoServidor = true;
+  event.preventDefault();
+  void practice
+    .encerrar()
+    .catch(() => {})
+    .finally(() => app.quit());
+});
+
 app.on('window-all-closed', () => {
+  if (IS_PRACTICE_INSTALLER) return; // o instalador sai sozinho ao fechar a janela
   void db?.close().finally(() => app.quit());
 });

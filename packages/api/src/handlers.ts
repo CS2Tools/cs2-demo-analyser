@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import {
+  PRACTICE_DISPONIVEL_NAO,
   routes,
   type MapInfo,
   type RouteKey,
@@ -103,6 +104,18 @@ export const handlers: Handlers = {
   },
 
   'maps.list': async (_params, ctx) => listMaps(ctx.mapsDir),
+
+  'practice.status': async (_params, ctx) => (ctx.practice ? ctx.practice.status() : PRACTICE_DISPONIVEL_NAO),
+  'practice.start': async ({ mapa }, ctx) => {
+    if (!ctx.practice) throw new Error('servidor de utilitarias so existe no app de desktop');
+    return ctx.practice.start(mapa);
+  },
+  'practice.stop': async (_params, ctx) => (ctx.practice ? ctx.practice.stop() : PRACTICE_DISPONIVEL_NAO),
+  'practice.command': async (cmd, ctx) =>
+    ctx.practice ? ctx.practice.command(cmd) : { ok: false, erro: 'servidor de utilitarias so existe no app de desktop' },
+  'practice.lineups': async (_params, ctx) => (ctx.practice ? ctx.practice.lineups() : []),
+  'practice.settings': async (_params, ctx) => (ctx.practice ? ctx.practice.settings() : {}),
+  'practice.openInstaller': async (_params, ctx) => ({ aberto: ctx.practice ? await ctx.practice.openInstaller() : false }),
 
   'explore.catalog': async () => exploreCatalog(),
 

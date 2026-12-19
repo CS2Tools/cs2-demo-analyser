@@ -1,6 +1,7 @@
 # ADR 0008 — Independência do CS2 e ausência de risco de ban
 
-**Status:** aceito (F2.0)
+**Status:** aceito (F2.0). Exceção restrita para o servidor de treino local:
+ver ADR 0014.
 
 ## Requisito do usuário
 

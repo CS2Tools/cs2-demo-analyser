@@ -16,6 +16,7 @@
     "@cs2/contract": "*",
     "@cs2/db": "*",
     "@cs2/ingest": "*",
+    "@cs2/practice-server": "*",
     "@duckdb/node-api": "^1.5.5-r.5",
     "@laihoe/demoparser2": "^0.42.0",
     "electron": "^33.3.1",
@@ -42,6 +43,10 @@
       {
         "from": "../../vendor/boltobserv-maps",
         "to": "maps"
+      },
+      {
+        "from": "../../vendor/practice-plugins",
+        "to": "practice-plugins"
       },
       {
         "from": "../../LICENSE",

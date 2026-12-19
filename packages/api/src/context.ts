@@ -3,6 +3,23 @@ import { dirname } from 'node:path';
 import { DEFAULT_SETTINGS, settingsSchema, type Settings } from '@cs2/contract';
 import type { Db } from '@cs2/db';
 import type { IngestQueue } from '@cs2/ingest';
+import type { PracticeCommand, PracticeLineup, PracticeStatus } from '@cs2/contract';
+
+/**
+ * Porta do Servidor de Utilitarias (ADR 0014). Implementada pelo app de desktop, que carrega o bundle
+ * practice-server.js em tempo de execucao; esta API nunca importa o pacote do servidor.
+ */
+export interface PracticePort {
+  status(): Promise<PracticeStatus>;
+  start(mapa: string): Promise<PracticeStatus>;
+  stop(): Promise<PracticeStatus>;
+  /** abre o instalador (processo a parte, unico com rede, so para a Valve) */
+  openInstaller(): Promise<boolean>;
+  /** painel: acao com o servidor ligado (listas fechadas no app e no plugin) */
+  command(cmd: PracticeCommand): Promise<{ ok: boolean; erro: string | null }>;
+  lineups(): Promise<PracticeLineup[]>;
+  settings(): Promise<Record<string, string | null>>;
+}
 
 export interface SettingsStore {
   get(): Settings;
@@ -56,6 +73,8 @@ export interface ApiContext {
   readonly voiceExtractorDir?: string;
 
   readonly reveal?: (path: string) => void;
+
+  readonly practice?: PracticePort;
 }
 
 export const VOICE_MATCH_ID = /^[0-9a-f-]{36}$/i;
