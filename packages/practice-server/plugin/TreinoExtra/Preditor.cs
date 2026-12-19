@@ -24,6 +24,7 @@ public partial class TreinoExtra
         public Vector VAnterior = new(0, 0, 0);
         public Action<Simulacao, Vector?>? AoTerminar;
         public float Limite = 12f;
+        public ulong Dono; // so nas simulacoes da predicao (E): jogador que pediu; 0 = localizador/canal
     }
 
     private readonly List<Simulacao> _simulacoes = new();
@@ -33,6 +34,8 @@ public partial class TreinoExtra
     private readonly Dictionary<ulong, float> _forcaPred = new();    // 1 / 0.5 / 0
     private readonly Dictionary<ulong, float> _ultimoToqueE = new();
     private readonly Dictionary<ulong, PlayerButtons> _botoesPred = new();
+    // depois do arremesso real a predicao para ate o jogador soltar o E
+    private readonly HashSet<ulong> _predPausada = new();
     private bool _predicao = true;
 
     private static readonly string[] NomesModo = { "normal", "pulo (jump throw)" };
@@ -58,7 +61,12 @@ public partial class TreinoExtra
     {
         RegisterListener<Listeners.OnTick>(TickPreditor);
         RegisterListener<Listeners.OnTick>(AcompanharSimulacoes);
-        RegisterListener<Listeners.OnMapStart>(_ => { _simulacoes.Clear(); _desenhoPredicao.Clear(); _simAtiva.Clear(); });
+        RegisterListener<Listeners.OnMapStart>(_ => { _simulacoes.Clear(); _desenhoPredicao.Clear(); _simAtiva.Clear(); _predPausada.Clear(); });
+        RegisterEventHandler<EventGrenadeThrown>((e, _) =>
+        {
+            if (e.Userid is { IsValid: true, IsBot: false } p) PararPredicao(p.SteamID);
+            return HookResult.Continue;
+        });
         RegisterEventHandler<EventPlayerDisconnect>((e, _) =>
         {
             if (e.Userid is { IsValid: true } p) LimparDesenho(p.SteamID);
@@ -106,6 +114,11 @@ public partial class TreinoExtra
             var b = p.Buttons;
             _botoesPred.TryGetValue(p.SteamID, out var antes);
             _botoesPred[p.SteamID] = b;
+            if (_predPausada.Contains(p.SteamID))
+            {
+                if ((b & PlayerButtons.Use) == 0) _predPausada.Remove(p.SteamID);
+                continue;
+            }
             if (classe == null) continue;
 
             var apertouE = (b & PlayerButtons.Use) != 0 && (antes & PlayerButtons.Use) == 0;
@@ -123,6 +136,19 @@ public partial class TreinoExtra
             if ((b & PlayerButtons.Use) != 0 && !_simAtiva.GetValueOrDefault(p.SteamID))
                 IniciarPredicao(p, pawn, classe);
         }
+    }
+
+    // O jogador jogou a granada de verdade: some com as granadas de teste dele e nao lanca outras
+    // enquanto o E continuar apertado. A ultima linha desenhada fica, para comparar com o arremesso real.
+    private void PararPredicao(ulong steam)
+    {
+        _predPausada.Add(steam);
+        foreach (var s in _simulacoes.Where(s => s.Dono == steam).ToList())
+        {
+            _simulacoes.Remove(s);
+            if (s.Granada.IsValid) s.Granada.Remove();
+        }
+        _simAtiva[steam] = false;
     }
 
     // ---------- formula do arremesso ----------
@@ -165,6 +191,7 @@ public partial class TreinoExtra
             if (queda != null) DesenharPredicao(steam, sim.Caminho, queda, classe);
         });
         if (!ok) _simAtiva[steam] = false;
+        else _simulacoes[^1].Dono = steam;
     }
 
     // ---------- simulacao com o proprio motor ----------
@@ -188,7 +215,7 @@ public partial class TreinoExtra
         {
             Classe = classeReal, Pos = origem, Ang = ang, Vel = vel, AngVel = giro ?? new QAngle(0, 0, 0), ItemIndex = item,
         };
-        var e = CriarGranada(g, dono, pawn);
+        var e = CriarGranada(g, dono, pawn, atribuir: false);
         if (e == null) return false;
         e.Globalname = "sim";
         e.Render = Color.FromArgb(0, 255, 255, 255);

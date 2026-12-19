@@ -208,7 +208,9 @@ public partial class TreinoExtra
         return e;
     }
 
-    private static CBaseCSGrenadeProjectile? CriarGranada(GranadaGravada g, CCSPlayerController? dono, CCSPlayerPawn? pawnDono)
+    // atribuir = false: a granada nao fica em nome do jogador (granadas de teste da predicao). Assim o MatchZy,
+    // que guarda "a ultima granada" de quem a lancou (.rethrow/.last), nao confunde o teste com o arremesso real.
+    private static CBaseCSGrenadeProjectile? CriarGranada(GranadaGravada g, CCSPlayerController? dono, CCSPlayerPawn? pawnDono, bool atribuir = true)
     {
         ResolverFuncoes();
         var time = dono?.TeamNum ?? (int)CsTeam.Terrorist;
@@ -241,9 +243,13 @@ public partial class TreinoExtra
         e.TeamNum = (byte)time;
         if (dono != null)
         {
-            e.Thrower.Raw = dono.PlayerPawn.Raw;
-            e.OriginalThrower.Raw = dono.PlayerPawn.Raw;
+            // OwnerEntity: a granada nao colide com quem a soltou (vale tambem para o teste).
             e.OwnerEntity.Raw = dono.PlayerPawn.Raw;
+            if (atribuir)
+            {
+                e.Thrower.Raw = dono.PlayerPawn.Raw;
+                e.OriginalThrower.Raw = dono.PlayerPawn.Raw;
+            }
         }
         return e;
     }
