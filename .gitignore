@@ -39,3 +39,9 @@ vendor/counter-strike-icons/*
 
 # Saida do /brag: video e composicao, nao fazem parte do produto
 brag-output*/
+
+# Servidor de Utilitarias (ADR 0014): saidas da compilacao do plugin e os pacotes
+# montados por scripts/build-practice-plugins.mjs (versoes e hashes fixados no script).
+packages/practice-server/plugin/**/bin/
+packages/practice-server/plugin/**/obj/
+vendor/practice-plugins/

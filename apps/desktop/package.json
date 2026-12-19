@@ -45,6 +45,10 @@
         "to": "maps"
       },
       {
+        "from": "../../vendor/practice-plugins",
+        "to": "practice-plugins"
+      },
+      {
         "from": "../../LICENSE",
         "to": "LICENSE"
       },

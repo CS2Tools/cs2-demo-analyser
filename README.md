@@ -13,8 +13,10 @@ verificação automática para cada uma.
 **1. Funciona sem internet.** O aplicativo instalado não abre socket. Nenhuma
 API, nenhuma telemetria, nenhum serviço de terceiro. Mapas de radar, ícones,
 fontes e o extrator de voz são empacotados no instalador. Só a *construção* do
-instalador baixa coisas da internet, uma vez (`fetch:icons`, `fetch:voice`),
-e cada arquivo é conferido por SHA-256.
+instalador baixa coisas da internet, uma vez (`fetch:icons`, `fetch:voice`,
+`fetch:practice-plugins`), e cada arquivo é conferido por SHA-256. A exceção é o
+Servidor de Utilitárias, opcional: o instalador dele, num processo à parte, baixa
+o servidor oficial da Valve (ver ADR 0014).
 
 **2. Não depende do CS2.** Você não precisa ter o jogo instalado. O programa
 nunca lê, escreve ou enumera nada dentro da pasta do CS2 ou da Steam. Uma demo
@@ -113,8 +115,10 @@ Para o aplicativo de verdade:
 npm run dist:desktop   # instalador NSIS em apps/desktop/release
 ```
 
-`dist:desktop` chama `fetch:icons` e `fetch:voice` — é o único momento em que
-algo é baixado, e é por isso que a primeira construção precisa de internet.
+`dist:desktop` chama `fetch:icons`, `fetch:voice` e `fetch:practice-plugins` — é o
+único momento em que algo é baixado, e é por isso que a primeira construção precisa
+de internet. `fetch:practice-plugins` também compila o plugin do servidor e precisa
+do .NET SDK; aceita uma pasta com os zips já baixados, conferidos pelo hash.
 
 ### Verificação
 

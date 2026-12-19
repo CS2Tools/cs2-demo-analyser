@@ -109,6 +109,25 @@ dependencia porque apps/web/src/index.css importa o tema
 `shadcn/tailwind.css`: ele entra no CSS construido, e nao e so ferramenta.
 
 --------------------------------------------------------------------------------
+Servidor de Utilitarias (ADR 0014): plugins levados no instalador
+--------------------------------------------------------------------------------
+Vao em resources/practice-plugins e so sao extraidos na pasta do servidor de
+treino que o usuario escolhe instalar (nunca no jogo). Versao e SHA-256 de cada
+zip ficam fixados em scripts/build-practice-plugins.mjs.
+
+Metamod:Source              2.0.0-git1494  zlib/libpng  https://www.metamodsource.net
+CounterStrikeSharp          1.0.381        GPL-3.0      https://github.com/roflmuffin/CounterStrikeSharp
+  (inclui o runtime .NET, MIT, com a propria LICENSE.txt dentro do zip)
+MatchZy                     0.9.3          MIT          https://github.com/shobhit-pathak/MatchZy
+TreinoExtra (deste projeto) -              GPL-3.0-or-later  packages/practice-server/plugin
+
+Os textos completos das licencas vao em resources/practice-plugins/licencas
+(origem fixada por commit: packages/practice-server/plugin/licencas/README.md).
+
+O servidor dedicado em si NAO e redistribuido: o instalador do app o baixa da
+Valve com o SteamCMD oficial (login anonimo), nos termos da Valve.
+
+--------------------------------------------------------------------------------
 Ferramentas de build (NAO distribuidas no instalador)
 --------------------------------------------------------------------------------
 TypeScript 5.9.3 Apache-2.0 · Vite 6.4.3 MIT · Tailwind CSS 4.3.3 MIT ·

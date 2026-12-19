@@ -87,7 +87,8 @@ function violations(files: string[], rules: [string, RegExp][], binary = false):
 describe('independencia do CS2', () => {
   const sources = [
     ...walk(join(ROOT, 'apps'), /\.(ts|tsx|mjs|js|html)$/),
-    ...walk(join(ROOT, 'packages'), /\.(ts|tsx|mjs|js|sql)$/),
+    ...walk(join(ROOT, 'packages'), /\.(ts|tsx|mjs|js|sql|cs)$/),
+    // ^ .cs: o plugin do servidor (packages/practice-server/plugin) tambem passa pelas regras
     ...walk(join(ROOT, 'scripts'), /\.(ts|mjs|js)$/),
   ];
 
