@@ -81,7 +81,9 @@ if (!manifest || update) {
   for (const [rel, hash] of Object.entries(manifest.files)) {
     const path = join(OUT, rel);
     if (existsSync(path) && sha256(readFileSync(path)) === hash) continue;
-    const folder = SELECTION.find((s) => rel.startsWith(`${s.to}/`));
+    // Duas selecoes podem gravar na mesma pasta (radar): a certa e a que aceita o arquivo.
+    const folder = SELECTION.find((s) => rel.startsWith(`${s.to}/`) && s.keep(rel.slice(s.to.length + 1)));
+    if (!folder) throw new Error(`nenhuma selecao para ${rel}`);
     const data = await get(`https://raw.githubusercontent.com/${REPO}/${COMMIT}/${BASE}/${folder.from}/${rel.slice(folder.to.length + 1)}`);
     if (sha256(data) !== hash) throw new Error(`hash de ${rel} nao confere. Abortando.`);
     mkdirSync(dirname(path), { recursive: true });
